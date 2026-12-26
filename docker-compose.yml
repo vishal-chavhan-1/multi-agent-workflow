@@ -1,0 +1,37 @@
+services:
+  api:
+    build: .
+    ports: ["8000:8000"]
+    environment:
+      - MEMORY_DB=/data/memory.db
+      - REDIS_URL=redis://redis:6379/0
+    env_file:
+      - path: .env
+        required: false
+    volumes: ["memory-data:/data"]
+    depends_on: [redis, postgres]
+  worker:
+    build: .
+    command: celery -A app.celery_app worker --loglevel=info
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - MEMORY_DB=/data/memory.db
+    env_file:
+      - path: .env
+        required: false
+    volumes: ["memory-data:/data"]
+    depends_on: [redis]
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: agents
+      POSTGRES_USER: agents
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-local-only}
+    ports: ["5432:5432"]
+    volumes: ["postgres-data:/var/lib/postgresql/data"]
+volumes:
+  memory-data:
+  postgres-data:
